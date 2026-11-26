@@ -14,8 +14,8 @@ event-driven activity / notification system.
 
 | | Link |
 |---|---|
-| 🌐 **Live app** | https://your-helpdesk.onrender.com |
-| ⚙️ **API health** | https://your-helpdesk.onrender.com/api/v1/health |
+| 🌐 **Live app** | https://tech-assessment-humanli-ai.onrender.com |
+| ⚙️ **API health** | https://tech-assessment-humanli-ai.onrender.com/api/v1/health |
 | 📘 **API docs** | [docs/API.md](docs/API.md) · [Postman collection](docs/postman_collection.json) |
 | 🗄️ **Database design** | [docs/DATABASE.md](docs/DATABASE.md) |
 
