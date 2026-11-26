@@ -35,8 +35,11 @@ const config = {
   },
   bcryptSaltRounds: toInt(process.env.BCRYPT_SALT_ROUNDS, 12),
 
+  // Only needed when the frontend is hosted on a different domain than the API.
+  // When Express serves the React build itself, requests are same-origin.
   corsOrigins: splitList(process.env.CORS_ORIGINS || 'http://localhost:5173'),
-  clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, ''),
+  // Used for links in emails. Render sets RENDER_EXTERNAL_URL automatically.
+  clientUrl: (process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173').replace(/\/$/, ''),
 
   rateLimit: {
     windowMs: toInt(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),

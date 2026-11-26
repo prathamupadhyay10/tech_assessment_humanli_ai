@@ -8,8 +8,11 @@ export const tokenStorage = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+// Same-origin by default: in production Express serves this app, and in development
+// Vite proxies /api to the backend (see vite.config.js). Set VITE_API_URL only when
+// the frontend is hosted on a different domain than the API.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1',
+  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
   timeout: 15000,
 });
 

@@ -1,28 +1,26 @@
-# Render Blueprint — deploys the API as a web service.
-# Fill in the env vars marked sync:false in the Render dashboard.
+# Render Blueprint — one web service runs the API and serves the built React app.
+# Values marked sync:false are entered in the Render dashboard.
 services:
   - type: web
-    name: helpdesk-api
+    name: helpdesk
     runtime: node
-    rootDir: backend
     plan: free
-    buildCommand: npm install --omit=dev
+    buildCommand: npm run build
     startCommand: npm start
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "20"
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 1d
-      - key: CORS_ORIGINS
-        sync: false
-      - key: CLIENT_URL
-        sync: false
-      # Render free instances block SMTP ports, so emails go through Brevo's HTTPS API
+      # Optional email notifications. Render free instances block SMTP ports,
+      # so emails go through Brevo's HTTPS API.
       - key: MAIL_PROVIDER
         value: brevo
       - key: BREVO_API_KEY
