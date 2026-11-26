@@ -1,6 +1,6 @@
 # API Documentation
 
-**Base URL:** `http://localhost:5000/api/v1` (production: `https://<your-api>.onrender.com/api/v1`)
+**Base URL:** `http://localhost:5000/api/v1` (production: `https://<your-app>.onrender.com/api/v1`)
 
 A ready-to-import Postman collection is in [`postman_collection.json`](./postman_collection.json).
 Its **Login** requests save the token into a collection variable automatically.

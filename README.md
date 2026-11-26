@@ -14,8 +14,8 @@ event-driven activity / notification system.
 
 | | Link |
 |---|---|
-| 🌐 **Live app** | https://your-helpdesk.vercel.app |
-| ⚙️ **Live API** | https://your-helpdesk-api.onrender.com/api/v1/health |
+| 🌐 **Live app** | https://your-helpdesk.onrender.com |
+| ⚙️ **API health** | https://your-helpdesk.onrender.com/api/v1/health |
 | 📘 **API docs** | [docs/API.md](docs/API.md) · [Postman collection](docs/postman_collection.json) |
 | 🗄️ **Database design** | [docs/DATABASE.md](docs/DATABASE.md) |
 
@@ -26,7 +26,7 @@ event-driven activity / notification system.
 | Admin (support) | `admin@helpdesk.com` | `Admin@12345` |
 | User | `user@helpdesk.com` | `User@12345` |
 
-> The API runs on Render's free tier and sleeps when idle, so the first request may take ~30 s.
+> Frontend and API are one service on Render's free tier, which sleeps when idle, so the first visit may take ~50 s.
 
 ---
 
@@ -189,6 +189,12 @@ flowchart LR
 5. Controller → `ticketService.changeStatus()` → checks the allowed transition → saves → publishes events
 6. Listeners run asynchronously; the response is `{ success, message, data }`
 7. Any thrown error ends up in one error handler that returns a consistent `{ success: false, message, errors? }`
+
+**One deployment** — in production the same Express service also serves the built React app
+(`frontend/dist`): `/api/*` goes to the API, every other path returns `index.html` so React Router
+can handle it. One URL, one deploy, and the browser talks to the API **same-origin**, so no CORS
+configuration is needed. The frontend can still be hosted separately by setting `VITE_API_URL`
+and `CORS_ORIGINS`.
 
 ---
 
@@ -398,9 +404,15 @@ npm run dev                 # http://localhost:5000/api/v1/health
 
 # 2. Web app (new terminal)
 cd frontend
-cp .env.example .env        # VITE_API_URL=http://localhost:5000/api/v1
 npm install
-npm run dev                 # http://localhost:5173
+npm run dev                 # http://localhost:5173  (Vite proxies /api to :5000, no .env needed)
+```
+
+**Production build locally** (exactly what Render runs — one server for API + app):
+
+```bash
+npm run build               # from the repo root: installs both parts, builds the React app
+npm start                   # http://localhost:5000
 ```
 
 Generate a JWT secret: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
@@ -428,8 +440,8 @@ docker compose exec api npm run seed:demo
 | `JWT_SECRET` | ✅ | | ≥ 32 characters in production |
 | `JWT_EXPIRES_IN` | | `1d` | |
 | `BCRYPT_SALT_ROUNDS` | | `12` | |
-| `CORS_ORIGINS` | | `http://localhost:5173` | comma-separated frontend URLs |
-| `CLIENT_URL` | | `http://localhost:5173` | used for links in emails |
+| `CORS_ORIGINS` | | `http://localhost:5173` | only needed if the frontend is on a different domain |
+| `CLIENT_URL` | | `RENDER_EXTERNAL_URL`, else `http://localhost:5173` | used for links in emails |
 | `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_MAX` | | `900000` / `300` / `20` | |
 | `MAIL_PROVIDER` | | auto | `brevo` or `smtp`; emails are off when nothing is configured |
 | `BREVO_API_KEY` | | | for `brevo` (HTTPS, works on hosts that block SMTP) |
@@ -441,7 +453,7 @@ docker compose exec api npm run seed:demo
 
 | Variable | Notes |
 |---|---|
-| `VITE_API_URL` | e.g. `https://your-helpdesk-api.onrender.com/api/v1` |
+| `VITE_API_URL` | optional — defaults to same-origin `/api/v1`; set it only when the frontend is hosted on another domain |
 
 ---
 
@@ -449,12 +461,15 @@ docker compose exec api npm run seed:demo
 
 | Part | Platform | Settings |
 |---|---|---|
+| App + API | Render web service (free) | runtime Node · root directory *(blank)* · build `npm run build` · start `npm start` · health check `/api/v1/health` · blueprint in [render.yaml](render.yaml) |
 | Database | MongoDB Atlas (M0 free) | Network access `0.0.0.0/0` (Render has no fixed IPs) |
-| API | Render web service | root `backend` · build `npm install --omit=dev` · start `npm start` · health check `/api/v1/health` · blueprint in [render.yaml](render.yaml) |
-| Web | Vercel | root `frontend` · framework Vite · env `VITE_API_URL` · SPA rewrites in [vercel.json](frontend/vercel.json) |
 | Email | Brevo transactional API | Render's free tier blocks outbound SMTP ports, so production email goes over HTTPS |
 
-After the first deploy, seed the production database once from your machine (`MONGODB_URI` pointing at Atlas, then `npm run seed:demo` in `backend/`), and put the Vercel URL in `CORS_ORIGINS` / `CLIENT_URL` on Render.
+Environment variables on Render: `NODE_ENV=production`, `NODE_VERSION=20`, `MONGODB_URI`, `JWT_SECRET`,
+`JWT_EXPIRES_IN` (+ the optional mail variables). No CORS or client URL settings are needed, because
+the app and the API share one origin and Render provides `RENDER_EXTERNAL_URL` for email links.
+
+After the first deploy, seed the production database once from your machine (`MONGODB_URI` pointing at Atlas, then `npm run seed:demo` in `backend/`).
 
 ---
 
@@ -471,8 +486,9 @@ After the first deploy, seed the production database once from your machine (`MO
 | **404 instead of 403** for other users' tickets | doesn't reveal which ids exist | slightly less explicit error for the client |
 | **Owners can edit only `open` tickets** | once support is working on it, changes go through comments, not silent edits | admins can still edit anything |
 | **Auto-assign on "In Progress"** | the admin who picks up a ticket owns it, so nothing is left unowned | can be reassigned manually |
-| **JWT in `localStorage` + `Authorization` header** | frontend (Vercel) and API (Render) are on different domains; cross-site cookies need `SameSite=None` + CSRF protection | XSS exposure, reduced by React escaping, no `dangerouslySetInnerHTML`, helmet and short expiry; next step would be httpOnly refresh-token cookies |
+| **JWT in `localStorage` + `Authorization` header** | the API stays usable by any client (Postman, a mobile app, a separately hosted frontend) and bearer tokens are immune to CSRF | XSS exposure, reduced by React escaping, no `dangerouslySetInnerHTML`, helmet and short expiry; next step would be httpOnly refresh-token cookies |
 | **Polling notifications (30 s, only while the tab is visible)** | simple, works on free hosting, good enough for a helpdesk | not instant; Socket.IO could subscribe to the same events |
+| **One service serves API + React build** | one URL and one deploy, same-origin requests (no CORS), the free tier hosts everything | the frontend sleeps with the API on the free tier; for scale, move `dist/` to a CDN and set `VITE_API_URL` |
 | **Brevo API + SMTP fallback** | Render's free tier blocks SMTP ports; HTTPS isn't blocked | depends on a third-party provider |
 | **Joi** over express-validator | declarative schemas reused for body, query and params; `stripUnknown` blocks mass assignment | – |
 | **Hand-written CSS, no UI kit** | full control over responsive behaviour and a small bundle | more CSS to maintain |
@@ -510,6 +526,7 @@ After the first deploy, seed the production database once from your machine (`MO
 │   ├── API.md
 │   ├── DATABASE.md
 │   └── postman_collection.json
+├── package.json                   # root scripts: build both parts, start the server
 ├── docker-compose.yml
 └── render.yaml
 ```
