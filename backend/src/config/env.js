@@ -28,6 +28,7 @@ const config = {
   isTest,
   port: toInt(process.env.PORT, 5000),
   mongoUri: process.env.MONGODB_URI,
+  dnsServers: splitList(process.env.DNS_SERVERS),
 
   jwt: {
     secret: process.env.JWT_SECRET,

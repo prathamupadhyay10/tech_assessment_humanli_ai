@@ -437,6 +437,7 @@ docker compose exec api npm run seed:demo
 | `NODE_ENV` | | `development` | `production` hides error details |
 | `PORT` | | `5000` | |
 | `MONGODB_URI` | ✅ | | MongoDB connection string |
+| `DNS_SERVERS` | | | e.g. `8.8.8.8,1.1.1.1` — only if Atlas fails locally with `querySrv ECONNREFUSED` (ISP DNS can't resolve `mongodb+srv` records) |
 | `JWT_SECRET` | ✅ | | ≥ 32 characters in production |
 | `JWT_EXPIRES_IN` | | `1d` | |
 | `BCRYPT_SALT_ROUNDS` | | `12` | |
