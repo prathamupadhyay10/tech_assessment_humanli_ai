@@ -1,0 +1,46 @@
+# Runs the whole stack locally: MongoDB + API + web
+#   docker compose up --build
+#   docker compose exec api npm run seed:demo
+# Web: http://localhost:3000   API: http://localhost:5000/api/v1
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/helpdesk
+      CORS_ORIGINS: http://localhost:3000
+      CLIENT_URL: http://localhost:3000
+    ports:
+      - "5000:5000"
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:5000/api/v1
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
+volumes:
+  mongo-data:
